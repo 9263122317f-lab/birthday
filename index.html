@@ -131,9 +131,21 @@ svg { flex-shrink: 0; }
 .next-banner::after  { width: 150px; height: 150px; right: -40px; top: -60px; border-color: rgba(255,255,255,0.07); }
 .next-banner:active { border-color: var(--border-hi); transform: scale(0.99); }
 
+/* торт: левее кнопки-стрелки, частично поверх колец */
+.nb-cake {
+  position: absolute; z-index: 1; pointer-events: none; user-select: none; -webkit-user-drag: none;
+  right: 12%; top: 14px; width: clamp(92px, 28.5%, 150px); height: auto;
+  filter: drop-shadow(0 16px 24px rgba(255, 90, 20, 0.28));
+  animation: cakeIn 0.7s var(--ease) 0.15s backwards;
+}
+@keyframes cakeIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.88) rotate(-6deg); }
+  to   { opacity: 1; transform: none; }
+}
+
 .nb-label { grid-column: 1; grid-row: 1; font-size: 13px; color: var(--text-faint); position: relative; }
 .nb-arrow {
-  grid-column: 2; grid-row: 1; justify-self: end; position: relative;
+  grid-column: 2; grid-row: 1; justify-self: end; position: relative; z-index: 2;
   width: 40px; height: 40px; border-radius: 50%;
   background: var(--circle); color: var(--text-muted);
   display: flex; align-items: center; justify-content: center;
@@ -145,7 +157,8 @@ svg { flex-shrink: 0; }
 .nb-count { grid-column: 1 / -1; grid-row: 2; align-self: end; display: flex; align-items: baseline; gap: 12px; padding-top: 18px; position: relative; }
 .nb-num { font-family: 'Migra', serif; font-weight: 400; font-size: 92px; line-height: 0.82; letter-spacing: -0.03em; }
 .nb-unit { font-size: 15px; color: var(--text-muted); }
-.next-banner.is-today .nb-num { font-size: 60px; letter-spacing: -0.02em; line-height: 0.95; }
+.next-banner.is-today .nb-num { font-size: 54px; letter-spacing: -0.02em; line-height: 0.95; }
+.next-banner.is-today .nb-count { flex-direction: column; align-items: flex-start; gap: 10px; }
 
 .nb-info { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #1e1e1e; position: relative; }
 .nb-name { font-family: 'Migra', serif; font-weight: 400; font-size: 22px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -546,6 +559,7 @@ svg { flex-shrink: 0; }
   </div>
 
   <div id="next-banner" class="next-banner hidden" onclick="bannerClick()">
+    <img class="nb-cake" src="cake.png" alt="" aria-hidden="true" draggable="false">
     <div class="nb-label">Ближайший</div>
     <div class="nb-arrow">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
