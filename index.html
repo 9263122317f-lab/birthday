@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
 <title>Дни рождения</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -10,34 +11,41 @@
   font-family: 'Migra';
   src: url('Migra-Medium.ttf') format('truetype');
   font-weight: 500;
+  font-display: swap;
 }
 @font-face {
   font-family: 'Kinetika';
   src: url('kinetika-medium.ttf') format('truetype');
   font-weight: 500;
+  font-display: swap;
 }
 
 :root {
+  color-scheme: dark;
   --bg: #0A0A0A;
-  --card: linear-gradient(135deg, #090909 0%, #191818 100%);
+  --card: linear-gradient(135deg, #090909 35%, #191818 100%);
   --card-solid: #111111;
   --border: #1B1B1B;
+  --border-hi: rgba(255,255,255,0.12);
+  --border-sel: rgba(255,255,255,0.3);
   --circle: #1F1F1F;
   --text: #FFFFFF;
-  --text-muted: rgba(255,255,255,0.4);
-  --fab-bg: #FFFFFF;
-  --fab-icon: #0A0A0A;
-  --save-bg: #FFFFFF;
-  --save-color: #0A0A0A;
-  --radius: 20px;
-  --radius-sm: 14px;
+  --text-muted: #6b6b6b;
+  --text-faint: #4a4a4a;
+  --radius: 28px;
+  --radius-md: 22px;
+  --radius-sm: 18px;
+  --ease: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --edge: max(20px, calc(50vw - 260px));
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
+html { background: var(--bg); }
+
 body {
   font-family: 'Kinetika', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-weight: 400;
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background: var(--bg);
@@ -48,350 +56,483 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.screen { display: none; flex-direction: column; min-height: 100vh; animation: fadeIn 0.22s ease; }
+/* мягкий свет по углам, чтобы чёрный не был плоским */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 34% at 100% 0%, rgba(255,255,255,0.055), transparent 70%),
+    radial-gradient(50% 28% at 0% 100%, rgba(255,255,255,0.03), transparent 70%);
+}
+
+.screen {
+  display: none; flex-direction: column;
+  position: relative; z-index: 1;
+  width: 100%; max-width: 560px; margin: 0 auto;
+  min-height: 100vh; min-height: 100dvh;
+  animation: pageIn 0.28s var(--ease);
+}
 .screen.active { display: flex; }
 .hidden { display: none !important; }
 
-@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes pop { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pageIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes rise   { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-.title-serif { font-family: 'Migra', 'Georgia', serif; font-weight: 400; letter-spacing: -0.5px; }
+.title-serif { font-family: 'Migra', 'Georgia', serif; font-weight: 400; }
 
-/* HEADER */
-.header { padding: 20px 20px 16px; display: flex; align-items: center; gap: 14px; }
+svg { flex-shrink: 0; }
+
+/* ── ШАПКА ВТОРИЧНЫХ ЭКРАНОВ ── */
+.header {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 20px 20px 18px;
+}
 .header-back {
   width: 38px; height: 38px; border-radius: 50%;
-  background: var(--circle); border: 1px solid var(--border);
+  background: #1a1a1a; border: 1px solid #2a2a2a; color: var(--text-muted);
   display: flex; align-items: center; justify-content: center;
-  cursor: pointer; flex-shrink: 0; transition: opacity 0.15s;
+  cursor: pointer; justify-self: start;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
-.header-back:active { opacity: 0.6; }
-.header-back svg { stroke: var(--text-muted); }
-.header-title { font-size: 16px; font-weight: 500; flex: 1; color: var(--text-muted); }
-.header-action { font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; padding: 6px 0; transition: color 0.15s; }
+.header-back:active { background: #fff; color: #000; border-color: #fff; }
+.header-title { font-family: 'Migra', serif; font-size: 19px; font-weight: 400; color: var(--text); text-align: center; }
+.header-action {
+  justify-self: end; font-size: 14px; color: var(--text-muted);
+  cursor: pointer; padding: 8px 0; transition: color 0.2s ease;
+}
 .header-action:active { color: var(--text); }
 
-/* LIST TOP */
-.list-top { padding: 28px 20px 20px; }
-.list-eyebrow { font-size: 14px; font-weight: 400; color: var(--text-muted); margin-bottom: 6px; font-family: 'Kinetika', sans-serif; }
-.list-title { font-size: 36px; line-height: 1.05; }
-.list-subtitle { margin-top: 6px; font-size: 14px; color: var(--text-muted); font-weight: 400; }
+/* ── ГЛАВНЫЙ ЭКРАН: ЗАГОЛОВОК ── */
+.list-top { padding: 34px 20px 26px; }
+.list-eyebrow { font-size: 14px; color: var(--text-faint); margin-bottom: 14px; }
+.list-title {
+  font-size: clamp(60px, 19vw, 96px); line-height: 0.94;
+  letter-spacing: -0.02em;
+}
+.list-subtitle { margin-top: 18px; font-size: 14px; color: var(--text-muted); }
 
-/* NEXT BANNER */
+/* ── БЛИЖАЙШИЙ ДЕНЬ РОЖДЕНИЯ ── */
 .next-banner {
-  margin: 0 20px 20px;
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 16px 18px; display: flex; align-items: center; gap: 14px;
-  cursor: pointer; transition: opacity 0.15s; animation: slideUp 0.3s ease;
+  position: relative; overflow: hidden;
+  margin: 0 20px 22px; padding: 22px 22px 22px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 32px;
+  cursor: pointer;
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: 0 16px;
+  min-height: 178px;
+  transition: border-color 0.3s var(--ease), transform 0.3s var(--ease);
+  animation: rise 0.45s var(--ease) backwards;
 }
-.next-banner:active { opacity: 0.7; }
-.next-banner-emoji { font-size: 30px; flex-shrink: 0; }
-.next-banner-info { flex: 1; min-width: 0; }
-.next-banner-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.next-banner-days { margin-top: 3px; font-size: 13px; color: var(--text-muted); }
-.next-banner-arrow {
-  width: 34px; height: 34px; border-radius: 50%;
-  background: var(--circle); border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+.next-banner::before, .next-banner::after {
+  content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(255,255,255,0.05);
 }
+.next-banner::before { width: 260px; height: 260px; right: -90px; top: -110px; }
+.next-banner::after  { width: 150px; height: 150px; right: -40px; top: -60px; border-color: rgba(255,255,255,0.07); }
+.next-banner:active { border-color: var(--border-hi); transform: scale(0.99); }
 
-/* SEARCH */
-.search-wrap { position: relative; padding: 0 20px 16px; }
-.search-icon { position: absolute; left: 34px; top: 50%; transform: translateY(-60%); opacity: 0.3; pointer-events: none; }
+.nb-label { grid-column: 1; grid-row: 1; font-size: 13px; color: var(--text-faint); position: relative; }
+.nb-arrow {
+  grid-column: 2; grid-row: 1; justify-self: end; position: relative;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--circle); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.nb-arrow svg { width: 16px; height: 16px; }
+.next-banner:active .nb-arrow { background: #fff; color: #000; }
+
+.nb-count { grid-column: 1 / -1; grid-row: 2; align-self: end; display: flex; align-items: baseline; gap: 12px; padding-top: 18px; position: relative; }
+.nb-num { font-family: 'Migra', serif; font-weight: 400; font-size: 92px; line-height: 0.82; letter-spacing: -0.03em; }
+.nb-unit { font-size: 15px; color: var(--text-muted); }
+.next-banner.is-today .nb-num { font-size: 60px; letter-spacing: -0.02em; line-height: 0.95; }
+
+.nb-info { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #1e1e1e; position: relative; }
+.nb-name { font-family: 'Migra', serif; font-weight: 400; font-size: 22px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.nb-date { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+
+/* ── ПОИСК ── */
+.search-wrap { position: relative; padding: 0 20px 14px; }
+.search-icon { position: absolute; left: 38px; top: 50%; transform: translateY(-62%); color: var(--text-faint); pointer-events: none; }
 .search-input {
   width: 100%; background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 12px 14px 12px 38px;
-  color: var(--text); font-size: 15px; outline: none; font-family: inherit;
-  transition: border-color 0.15s;
+  border-radius: 99px; padding: 14px 20px 14px 46px;
+  color: var(--text); font-size: 16px; outline: none; font-family: inherit;
+  transition: border-color 0.2s ease;
 }
-.search-input:focus { border-color: rgba(255,255,255,0.15); }
-.search-input::placeholder { color: var(--text-muted); }
+.search-input:focus { border-color: var(--border-hi); }
+.search-input::placeholder { color: var(--text-faint); }
 
-/* TABS */
-.tabs { display: flex; gap: 8px; padding: 0 20px 18px; overflow-x: auto; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab {
-  flex-shrink: 0; background: transparent; border: 1px solid var(--border);
-  border-radius: 100px; padding: 7px 16px; font-size: 13px; font-weight: 500;
-  color: var(--text-muted); cursor: pointer; transition: all 0.18s; font-family: inherit;
+/* ── ФИЛЬТРЫ ── */
+.tabs, .folders-wrap { display: flex; gap: 8px; padding: 0 20px 14px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar, .folders-wrap::-webkit-scrollbar { display: none; }
+.tab, .folder-chip {
+  flex-shrink: 0; font-family: inherit; font-size: 13px; white-space: nowrap;
+  padding: 9px 18px; border-radius: 99px; cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--card); color: var(--text-muted);
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
-.tab.active { background: var(--text); border-color: var(--text); color: #0A0A0A; }
+.tab:active, .folder-chip:active { color: #ccc; border-color: var(--border-hi); }
+.tab.active { background: #fff; color: #000; border-color: #fff; }
 
-/* FOLDERS */
-.folders-wrap { padding: 0 20px 16px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.folders-wrap::-webkit-scrollbar { display: none; }
-.folder-chip {
-  flex-shrink: 0; display: flex; align-items: center; gap: 6px;
-  background: var(--card); border: 1px solid var(--border);
-  border-radius: 100px; padding: 7px 14px; font-size: 13px;
-  color: var(--text-muted); cursor: pointer; transition: all 0.18s; font-family: inherit;
-  white-space: nowrap;
-}
-.folder-chip.active { border-color: rgba(255,255,255,0.25); color: var(--text); }
+.folders-wrap { padding-bottom: 20px; }
+.folder-chip { display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 14px; }
+.folder-chip.active { border-color: var(--border-sel); color: var(--text); }
 .folder-chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .folder-add {
-  flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%;
-  background: var(--card); border: 1px solid var(--border);
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--border); color: var(--text-muted);
   display: flex; align-items: center; justify-content: center;
-  cursor: pointer; transition: opacity 0.15s; color: var(--text-muted);
-  font-size: 18px; line-height: 1;
+  cursor: pointer; font-size: 18px; line-height: 1;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.folder-add:active { opacity: 0.6; }
+.folder-add:active { background: #fff; color: #000; }
 
-/* SECTION LABEL */
-.section-label { font-size: 12px; font-weight: 400; color: var(--text-muted); padding: 0 20px; margin: 14px 0 10px; }
+/* ── ЗАГОЛОВКИ ГРУПП ── */
+.section-label {
+  display: flex; align-items: center; gap: 14px;
+  font-size: 13px; color: var(--text-faint);
+  padding: 0 24px; margin: 18px 0 12px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: #1e1e1e; }
 
-/* PEOPLE LIST */
+/* ── СПИСОК ЛЮДЕЙ ── */
 .people-list { flex: 1; padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.people-list > .person-card:nth-child(2)  { animation-delay: 0.04s; }
+.people-list > .person-card:nth-child(3)  { animation-delay: 0.08s; }
+.people-list > .person-card:nth-child(4)  { animation-delay: 0.12s; }
+.people-list > .person-card:nth-child(5)  { animation-delay: 0.16s; }
+.people-list > .person-card:nth-child(n+6) { animation-delay: 0.2s; }
 
 .person-card {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 16px 16px 20px;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 16px 18px; display: flex; align-items: center; gap: 14px;
-  cursor: pointer; transition: opacity 0.12s; position: relative; overflow: hidden;
-  animation: pop 0.22s ease;
+  cursor: pointer;
+  transition: border-color 0.3s var(--ease), transform 0.2s var(--ease);
+  animation: rise 0.4s var(--ease) backwards;
 }
-.person-card:active { opacity: 0.7; }
-.person-card-folder { position: absolute; top: 0; left: 0; width: 3px; height: 100%; border-radius: 20px 0 0 20px; }
+.person-card:active { transform: scale(0.985); border-color: var(--border-hi); }
+.person-card-folder { position: absolute; left: 0; top: 26px; bottom: 26px; width: 3px; border-radius: 0 3px 3px 0; }
 
 .person-avatar {
-  width: 46px; height: 46px; border-radius: 50%;
+  width: 50px; height: 50px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 16px; font-weight: 600; flex-shrink: 0; border: 1px solid var(--border);
+  font-family: 'Migra', serif; font-weight: 400; font-size: 19px;
+  border: 1px solid #262626;
 }
 .person-info { flex: 1; min-width: 0; }
-.person-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.person-date { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
-.person-folder-tag { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+.person-name { font-family: 'Migra', serif; font-weight: 400; font-size: 21px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-date { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.person-folder-tag { font-size: 12px; color: var(--text-faint); margin-top: 3px; }
 
-.person-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.badge-wrap { text-align: right; }
-.badge-days { font-size: 20px; font-weight: 700; line-height: 1; font-family: 'Migra', 'Georgia', serif; }
-.badge-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
-.badge-today-color { color: #fff; }
-.badge-soon-color { color: rgba(255,255,255,0.8); }
+.person-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.badge-wrap { text-align: right; min-width: 40px; }
+.badge-days { font-family: 'Migra', serif; font-weight: 400; font-size: 32px; line-height: 0.9; letter-spacing: -0.02em; display: flex; justify-content: flex-end; }
+.badge-days svg { width: 28px; height: 28px; }
+.badge-label { font-size: 11px; color: var(--text-faint); margin-top: 5px; }
+.badge-today-color  { color: #fff; }
+.badge-soon-color   { color: rgba(255,255,255,0.85); }
 .badge-normal-color { color: rgba(255,255,255,0.5); }
 
 .arrow-btn {
-  width: 32px; height: 32px; border-radius: 50%;
-  background: var(--circle); border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-
-/* FAB */
-.fab {
-  position: fixed; right: 20px; bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-  width: 56px; height: 56px; background: var(--fab-bg); border-radius: 50%;
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  background: var(--circle); color: var(--text-muted);
   display: flex; align-items: center; justify-content: center;
-  cursor: pointer; box-shadow: 0 4px 24px rgba(0,0,0,0.25);
-  transition: transform 0.15s; z-index: 100;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.fab:active { transform: scale(0.92); }
-.fab svg { stroke: var(--fab-icon); }
+.arrow-btn svg { width: 15px; height: 15px; }
+.person-card:active .arrow-btn { background: #fff; color: #000; }
 
-.list-bottom-pad { height: 100px; }
+/* сегодня — карточка светится */
+.person-card.is-today {
+  border-color: var(--border-sel);
+  background: linear-gradient(135deg, #131313 0%, #262626 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 14px 44px rgba(255,255,255,0.05);
+}
+.person-card.is-today .arrow-btn { background: #fff; color: #000; }
 
-/* EMPTY */
-.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px 30px; text-align: center; animation: fadeIn 0.3s ease; }
-.empty-emoji { font-size: 48px; margin-bottom: 4px; }
-.empty-title { font-size: 20px; font-weight: 600; }
-.empty-sub { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+/* ── НИЖНЯЯ ПАНЕЛЬ ── */
+.list-bottom-pad { height: 120px; }
+.dock-fade {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 150px; z-index: 90; pointer-events: none;
+  background: linear-gradient(to top, #0A0A0A 25%, rgba(10,10,10,0));
+}
+.fab {
+  position: fixed; right: var(--edge); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); z-index: 100;
+  height: 58px; padding: 0 26px 0 20px; gap: 10px;
+  display: flex; align-items: center;
+  background: #fff; color: #000; border-radius: 99px;
+  font-size: 15px; cursor: pointer;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.55);
+  transition: transform 0.2s var(--ease);
+}
+.fab:active { transform: scale(0.95); }
+.fab svg { stroke: #000; }
+.share-fab {
+  position: fixed; left: var(--edge); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); z-index: 100;
+  width: 58px; height: 58px; border-radius: 50%;
+  background: rgba(31,31,31,0.82); border: 1px solid #2a2a2a; color: var(--text-muted);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s var(--ease);
+}
+.share-fab:active { background: #fff; color: #000; transform: scale(0.95); }
 
-/* FORM */
-.form-body { flex: 1; padding: 8px 20px 32px; overflow-y: auto; }
-.form-section { margin-bottom: 28px; }
-.form-section-label { font-size: 12px; font-weight: 400; color: var(--text-muted); margin-bottom: 12px; }
+/* ── ПУСТЫЕ СОСТОЯНИЯ ── */
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 48px 30px; text-align: center; animation: fadeIn 0.3s ease; }
+.empty-icon {
+  width: 76px; height: 76px; border-radius: 50%; margin-bottom: 10px;
+  background: var(--card); border: 1px solid var(--border); color: var(--text-faint);
+  display: flex; align-items: center; justify-content: center;
+}
+.empty-icon svg { width: 30px; height: 30px; }
+.empty-title { font-family: 'Migra', serif; font-weight: 400; font-size: 28px; line-height: 1.1; }
+.empty-sub { font-size: 14px; color: var(--text-muted); line-height: 1.6; white-space: pre-line; }
+
+/* ── ФОРМА ── */
+.form-body { flex: 1; padding: 6px 20px 40px; }
+.form-section { margin-bottom: 30px; }
+.form-section-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-faint); margin: 0 4px 12px; }
+.form-section-label svg { width: 15px; height: 15px; }
 
 .field {
   background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); margin-bottom: 8px; overflow: hidden; transition: border-color 0.15s;
+  border-radius: var(--radius-md); margin-bottom: 8px; overflow: hidden;
+  transition: border-color 0.2s ease;
 }
-.field:focus-within { border-color: rgba(255,255,255,0.2); }
-.field-label { font-size: 11px; font-weight: 400; color: var(--text-muted); padding: 12px 16px 0; }
-.field input, .field textarea {
+.field:focus-within { border-color: var(--border-sel); }
+.field-label { font-size: 12px; color: var(--text-faint); padding: 14px 20px 0; }
+.field input, .field textarea, .field select {
   width: 100%; background: transparent; border: none; outline: none;
-  color: var(--text); font-size: 15px; font-family: inherit; padding: 6px 16px 12px;
+  color: var(--text); font-size: 16px; font-family: inherit; padding: 6px 20px 14px;
 }
-.field input::placeholder, .field textarea::placeholder { color: var(--text-muted); }
+.field input::placeholder, .field textarea::placeholder { color: var(--text-faint); }
 .field textarea { resize: none; min-height: 88px; }
-.field select {
-  width: 100%; background: transparent; border: none; outline: none;
-  color: var(--text); font-size: 15px; font-family: inherit; padding: 6px 16px 12px;
-  appearance: none; cursor: pointer;
-}
+.field select { appearance: none; cursor: pointer; }
 .field select option { background: #191818; }
 
-/* NOTIFY */
+/* уведомления */
 .notify-options { display: flex; flex-direction: column; gap: 8px; }
 .notify-option {
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
-  cursor: pointer; transition: border-color 0.15s;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 12px 16px 12px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease;
 }
-.notify-option.selected { border-color: rgba(255,255,255,0.25); }
-.notify-option-left { display: flex; align-items: center; gap: 12px; }
-.notify-option-icon { font-size: 20px; }
-.notify-option-text { font-size: 14px; font-weight: 500; }
-.notify-option-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-.notify-check {
-  width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+.notify-option.selected { border-color: var(--border-sel); background: linear-gradient(135deg, #101010 35%, #202020 100%); }
+.notify-option-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.notify-option-icon {
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  background: var(--circle); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Migra', serif; font-size: 19px;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.notify-option.selected .notify-check { background: var(--save-bg); border-color: var(--save-bg); }
-.notify-option.selected .notify-check svg { stroke: var(--save-color); }
-.notify-check svg { stroke: transparent; }
+.notify-option-icon svg { width: 20px; height: 20px; }
+.notify-option.selected .notify-option-icon { background: #fff; color: #000; }
+.notify-option-text { font-size: 15px; }
+.notify-option-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.notify-check, .folder-pick-check, .share-check {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid #2a2a2a;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.notify-check svg, .folder-pick-check svg, .share-check svg { stroke: transparent; }
+.notify-option.selected .notify-check,
+.folder-pick-item.selected .folder-pick-check,
+.share-person-item.selected .share-check { background: #fff; border-color: #fff; }
+.notify-option.selected .notify-check svg,
+.folder-pick-item.selected .folder-pick-check svg,
+.share-person-item.selected .share-check svg { stroke: #000; }
 
-/* FOLDER PICKER */
+/* выбор папки */
 .folder-picker { display: flex; flex-direction: column; gap: 8px; }
 .folder-pick-item {
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 13px 16px; display: flex; align-items: center; gap: 12px;
-  cursor: pointer; transition: border-color 0.15s;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 14px 16px 14px 18px; display: flex; align-items: center; gap: 14px;
+  cursor: pointer; transition: border-color 0.2s ease;
 }
-.folder-pick-item.selected { border-color: rgba(255,255,255,0.25); }
+.folder-pick-item.selected { border-color: var(--border-sel); }
 .folder-pick-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.folder-pick-name { font-size: 14px; font-weight: 500; flex: 1; }
-.folder-pick-check {
-  width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center;
-}
-.folder-pick-item.selected .folder-pick-check { background: var(--save-bg); border-color: var(--save-bg); }
-.folder-pick-item.selected .folder-pick-check svg { stroke: var(--save-color); }
-.folder-pick-check svg { stroke: transparent; }
+.folder-pick-name { font-size: 15px; flex: 1; }
 
-/* SHARE */
+/* поделиться */
+.share-hint { font-size: 14px; color: var(--text-muted); margin: 0 4px 18px; line-height: 1.5; }
+.share-list { display: flex; flex-direction: column; gap: 8px; }
 .share-person-item {
   background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px 16px;
+  border-radius: var(--radius); padding: 14px 18px 14px 14px;
   display: flex; align-items: center; gap: 14px;
-  cursor: pointer; transition: border-color 0.15s;
+  cursor: pointer; transition: border-color 0.2s ease;
 }
-.share-person-item.selected { border-color: rgba(255,255,255,0.3); }
-.share-check {
-  width: 22px; height: 22px; border-radius: 50%;
-  border: 1px solid var(--border); flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  margin-left: auto; transition: all 0.15s;
-}
-.share-person-item.selected .share-check { background: var(--save-bg); border-color: var(--save-bg); }
-.share-person-item.selected .share-check svg { stroke: var(--save-color); }
-.share-check svg { stroke: transparent; }
+.share-person-item.selected { border-color: var(--border-sel); }
+.share-check { margin-left: auto; }
 
-/* GIFT IDEAS */
+/* идеи подарков (форма) */
 .gift-item {
   background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); margin-bottom: 8px; padding: 12px 14px;
-  position: relative;
+  border-radius: var(--radius-md); margin-bottom: 8px; padding: 14px 16px;
 }
-.gift-item-row { display: flex; gap: 8px; align-items: center; }
+.gift-item-row { display: flex; gap: 10px; align-items: center; }
 .gift-item input {
   background: transparent; border: none; outline: none;
-  color: var(--text); font-size: 15px; font-family: inherit;
-  width: 100%; padding: 0;
+  color: var(--text); font-size: 16px; font-family: inherit; width: 100%; padding: 0;
 }
-.gift-item input::placeholder { color: var(--text-muted); }
-.gift-item-sub { display: flex; gap: 8px; margin-top: 8px; }
-.gift-item-sub input { font-size: 13px; }
+.gift-item input::placeholder { color: var(--text-faint); }
+.gift-item-sub { display: flex; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #1e1e1e; }
+.gift-item-sub input { font-size: 14px; }
 .gift-del {
-  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
-  background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  background: var(--circle); color: var(--text-muted);
   display: flex; align-items: center; justify-content: center;
-  cursor: pointer; color: var(--text-muted); font-size: 16px; line-height: 1;
+  cursor: pointer; font-size: 17px; line-height: 1;
 }
-.gift-del:active { color: #ff5555; }
+.gift-del:active { background: #fff; color: #000; }
 .gift-add-btn {
-  font-size: 14px; color: var(--text-muted); padding: 10px 0;
-  cursor: pointer; transition: color 0.15s; text-align: center;
-  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+  font-size: 14px; color: var(--text-muted); padding: 14px 0; text-align: center;
+  cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease;
+  border: 1px dashed #2a2a2a; border-radius: var(--radius-md);
 }
-.gift-add-btn:active { color: var(--text); }
+.gift-add-btn:active { color: var(--text); border-color: var(--border-sel); }
 
-/* GIFT DISPLAY */
+/* идеи подарков (просмотр) */
 .gift-idea-card {
-  background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 8px;
+  background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 16px; margin-top: 8px;
 }
-.gift-idea-name { font-size: 15px; font-weight: 500; }
-.gift-idea-meta { display: flex; gap: 12px; margin-top: 4px; align-items: center; flex-wrap: wrap; }
+.gift-idea-card:first-child { margin-top: 0; }
+.gift-idea-name { font-size: 16px; }
+.gift-idea-meta { display: flex; gap: 10px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
 .gift-idea-price { font-size: 13px; color: var(--text-muted); }
 .gift-idea-link {
-  font-size: 13px; color: var(--text-muted); text-decoration: none;
+  font-size: 13px; color: var(--text); text-decoration: none;
+  border: 1px solid #2a2a2a; border-radius: 99px; padding: 5px 12px;
   display: inline-flex; align-items: center; gap: 4px;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.gift-idea-link:active { color: var(--text); }
+.gift-idea-link:active { background: #fff; color: #000; }
 
-
+/* ── КНОПКИ ── */
 .save-btn {
-  width: 100%; background: var(--save-bg); color: var(--save-color); border: none;
-  border-radius: var(--radius-sm); padding: 16px; font-size: 15px; font-weight: 600;
-  font-family: inherit; cursor: pointer; margin-top: 8px; transition: opacity 0.15s;
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  background: #fff; color: #000; border: none; border-radius: 99px;
+  padding: 8px 8px 8px 28px; min-height: 58px;
+  font-size: 16px; font-family: inherit; cursor: pointer; margin-top: 8px;
+  transition: transform 0.2s var(--ease), opacity 0.2s ease;
 }
-.save-btn:active { opacity: 0.8; }
-.delete-btn {
-  width: 100%; background: transparent; color: rgba(255,255,255,0.4);
-  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;
-  font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer;
-  margin-top: 8px; transition: color 0.15s;
+.save-btn::after {
+  content: ''; flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%;
+  background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5l7 7-7 7'/%3E%3C/svg%3E") center / 17px no-repeat;
 }
-.delete-btn:active { color: #ff5555; }
+.save-btn:active { transform: scale(0.98); }
+.delete-btn, .detail-edit-btn {
+  width: 100%; background: transparent; color: var(--text-muted);
+  border: 1px solid var(--border); border-radius: 99px; padding: 16px;
+  font-size: 15px; font-family: inherit; cursor: pointer; margin-top: 10px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.delete-btn:active { color: #ff6b6b; border-color: rgba(255,107,107,0.35); }
+.detail-edit-btn { width: calc(100% - 40px); margin: 16px 20px 0; }
+.detail-edit-btn:active { color: var(--text); border-color: var(--border-hi); }
 
-/* DETAIL */
-.detail-hero { padding: 24px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+/* ── ПРОФИЛЬ ── */
+.detail-hero { padding: 14px 20px 26px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
 .detail-avatar {
-  width: 84px; height: 84px; border-radius: 50%;
+  width: 96px; height: 96px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 32px; font-weight: 700; border: 1px solid var(--border);
-  animation: pop 0.3s ease;
+  font-family: 'Migra', serif; font-weight: 400; font-size: 36px;
+  border: 1px solid #2a2a2a;
+  box-shadow: 0 0 0 8px rgba(255,255,255,0.025), 0 0 0 9px #161616;
+  animation: pageIn 0.35s var(--ease);
 }
-.detail-name { font-size: 26px; line-height: 1.1; }
-.detail-date { font-size: 14px; color: var(--text-muted); margin-top: 2px; }
-.detail-folder-tag { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 100px; padding: 4px 10px; }
+.detail-name { font-family: 'Migra', serif; font-weight: 400; font-size: 42px; line-height: 1; letter-spacing: -0.01em; }
+.detail-date { font-size: 14px; color: var(--text-muted); margin-top: 10px; }
+.detail-folder-tag { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 99px; padding: 6px 14px; background: var(--card); }
 
 .detail-countdown {
-  margin: 0 20px 16px; background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 24px 20px; text-align: center;
-  animation: slideUp 0.3s ease;
+  position: relative; overflow: hidden;
+  margin: 0 20px 14px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 32px; padding: 34px 20px 30px; text-align: center;
+  animation: rise 0.45s var(--ease) backwards;
 }
-.countdown-number { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -3px; font-family: 'Migra', 'Georgia', serif; }
-.countdown-label { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
-.countdown-age { font-size: 13px; color: rgba(255,255,255,0.3); margin-top: 6px; }
+.detail-countdown::before {
+  content: ''; position: absolute; width: 320px; height: 320px; border-radius: 50%;
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  border: 1px solid rgba(255,255,255,0.045); pointer-events: none;
+}
+.detail-countdown::after {
+  content: ''; position: absolute; width: 200px; height: 200px; border-radius: 50%;
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  border: 1px solid rgba(255,255,255,0.06); pointer-events: none;
+}
+.countdown-number { position: relative; z-index: 1; font-family: 'Migra', serif; font-weight: 400; font-size: 128px; line-height: 0.85; letter-spacing: -0.04em; }
+.countdown-number.is-today { font-size: 64px; letter-spacing: -0.02em; line-height: 1; padding: 14px 0 6px; }
+.countdown-label { position: relative; z-index: 1; font-size: 14px; color: var(--text-muted); margin-top: 18px; }
+.countdown-age { position: relative; z-index: 1; font-size: 13px; color: var(--text-faint); margin-top: 6px; }
 
 .detail-cards { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
-.info-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; animation: slideUp 0.35s ease; }
-.info-card-label { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-bottom: 8px; }
-.info-card-value { font-size: 15px; line-height: 1.5; }
+.info-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 20px 20px; animation: rise 0.45s var(--ease) 0.06s backwards; }
+.info-card-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-faint); margin-bottom: 14px; }
+.info-card-label svg { width: 15px; height: 15px; }
+.info-card-value { font-size: 16px; line-height: 1.5; }
 .info-card-empty { font-size: 14px; color: var(--text-muted); }
 
-.detail-edit-btn {
-  margin: 16px 20px 0; background: transparent; border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 14px; font-size: 14px; font-weight: 500;
-  color: var(--text-muted); font-family: inherit; cursor: pointer;
-  width: calc(100% - 40px); transition: color 0.15s;
-}
-.detail-edit-btn:active { color: var(--text); }
-
-/* FOLDER MANAGE SCREEN */
+/* ── ПАПКИ ── */
 .folder-list { flex: 1; padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
 .folder-item {
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 16px 18px; display: flex; align-items: center; gap: 14px;
-  animation: pop 0.22s ease;
+  padding: 18px 18px 18px 22px; display: flex; align-items: center; gap: 14px;
+  animation: rise 0.35s var(--ease) backwards;
 }
 .folder-item-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
-.folder-item-name { font-size: 16px; font-weight: 600; flex: 1; }
+.folder-item-name { font-family: 'Migra', serif; font-weight: 400; font-size: 21px; flex: 1; }
 .folder-item-count { font-size: 13px; color: var(--text-muted); }
-.folder-item-del { cursor: pointer; opacity: 0.4; transition: opacity 0.15s; padding: 4px; }
-.folder-item-del:active { opacity: 1; }
+.folder-item-del {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  background: var(--circle); color: var(--text-muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.folder-item-del:active { background: #fff; color: #000; }
+.folder-new { padding: 24px 20px 12px; }
+.color-picker { display: flex; gap: 10px; margin-top: 12px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
+.color-picker::-webkit-scrollbar { display: none; }
+.swatch {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+  border: 2px solid #0A0A0A; box-shadow: 0 0 0 1px #2a2a2a;
+  transition: box-shadow 0.2s ease, transform 0.2s var(--ease);
+}
+.swatch.active { box-shadow: 0 0 0 2px #fff; transform: scale(1.08); }
 
-/* FOOTER */
-.footer { text-align: center; padding: 24px 20px 28px; margin-top: auto; }
+/* ── ПРИГЛАШЕНИЕ ── */
+.import-top { padding: 34px 20px 24px; }
+.import-list { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.bottom-actions { padding: 24px 20px 28px; margin-top: auto; }
+.bottom-note { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 14px; }
+
+/* ── ПОДВАЛ ── */
+.footer { text-align: center; padding: 26px 20px 30px; margin-top: auto; }
 .footer a {
   display: inline-flex; align-items: center; gap: 8px;
   font-size: 13px; color: var(--text-muted); text-decoration: none;
-  border: 1px solid var(--border); border-radius: 100px; padding: 9px 16px;
-  transition: all 0.15s; font-family: inherit;
+  border: 1px solid var(--border); border-radius: 99px; padding: 10px 18px;
+  background: var(--card); transition: color 0.2s ease, border-color 0.2s ease;
 }
-.footer a:active { color: var(--text); border-color: rgba(255,255,255,0.2); }
+.footer a:active { color: var(--text); border-color: var(--border-hi); }
+
+@media (hover: hover) {
+  .person-card:hover, .next-banner:hover { border-color: var(--border-hi); }
+  .person-card:hover .arrow-btn, .next-banner:hover .nb-arrow { background: #fff; color: #000; }
+  .tab:hover, .folder-chip:hover { color: #ccc; border-color: var(--border-hi); }
+  .tab.active:hover { color: #000; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}
 </style>
 </head>
 <body>
@@ -399,27 +540,29 @@ body {
 <!-- ═══ LIST ═══ -->
 <div class="screen active" id="screen-list">
   <div class="list-top">
-    <div>
-      <div class="list-eyebrow">Напоминания</div>
-      <div class="list-title title-serif">Дни рождения</div>
-      <div class="list-subtitle" id="list-subtitle">Загрузка...</div>
-    </div>
+    <div class="list-eyebrow" id="list-eyebrow">Напоминания</div>
+    <h1 class="list-title title-serif">Дни<br>рождения</h1>
+    <div class="list-subtitle" id="list-subtitle">Загрузка...</div>
   </div>
 
   <div id="next-banner" class="next-banner hidden" onclick="bannerClick()">
-    <div class="next-banner-emoji" id="banner-emoji">🎉</div>
-    <div class="next-banner-info">
-      <div class="next-banner-name" id="banner-name"></div>
-      <div class="next-banner-days" id="banner-days"></div>
+    <div class="nb-label">Ближайший</div>
+    <div class="nb-arrow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
     </div>
-    <div class="next-banner-arrow">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    <div class="nb-count">
+      <span class="nb-num" id="banner-num"></span>
+      <span class="nb-unit" id="banner-unit"></span>
+    </div>
+    <div class="nb-info">
+      <div class="nb-name" id="banner-name"></div>
+      <div class="nb-date" id="banner-days"></div>
     </div>
   </div>
 
   <div class="search-wrap">
-    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    <input class="search-input" id="search-input" type="text" placeholder="Поиск..." oninput="renderList()">
+    <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input class="search-input" id="search-input" type="text" placeholder="Найти человека" oninput="renderList()">
   </div>
 
   <div class="tabs">
@@ -433,15 +576,13 @@ body {
   <div id="people-list" class="people-list"></div>
   <div class="list-bottom-pad"></div>
 
-  <div class="fab" onclick="openAdd()">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round">
-      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-    </svg>
+  <div class="dock-fade"></div>
+  <div class="share-fab" id="share-fab" onclick="openShare()" aria-label="Поделиться списком">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
   </div>
-  <div style="position:fixed;left:20px;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:100">
-    <div onclick="openShare()" style="width:48px;height:48px;border-radius:50%;background:var(--circle);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity 0.15s" id="share-fab">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-    </div>
+  <div class="fab" onclick="openAdd()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Добавить</span>
   </div>
 </div>
 
@@ -449,15 +590,16 @@ body {
 <div class="screen" id="screen-form">
   <div class="header">
     <div class="header-back" onclick="goBack()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
     </div>
     <div class="header-title" id="form-title">Добавить</div>
+    <div></div>
   </div>
   <div class="form-body">
     <div class="form-section">
       <div class="form-section-label">Основное</div>
       <div class="field">
-        <div class="field-label">Имя и Фамилия</div>
+        <div class="field-label">Имя и фамилия</div>
         <input type="text" id="f-name" placeholder="Алексей Учитель">
       </div>
       <div class="field">
@@ -472,32 +614,53 @@ body {
     </div>
 
     <div class="form-section">
-      <div class="form-section-label">Идеи подарков 🎁</div>
+      <div class="form-section-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+        Идеи подарков
+      </div>
       <div id="gift-list"></div>
       <div class="gift-add-btn" onclick="addGiftField()">+ Добавить идею</div>
     </div>
 
     <div class="form-section">
-      <div class="form-section-label">Уведомления 🔔</div>
+      <div class="form-section-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        Уведомления
+      </div>
       <div class="notify-options">
         <div class="notify-option selected" data-days="0" onclick="toggleNotify(this)">
-          <div class="notify-option-left"><div class="notify-option-icon">🌅</div><div><div class="notify-option-text">В день рождения</div><div class="notify-option-sub">Утром в сам день</div></div></div>
+          <div class="notify-option-left">
+            <div class="notify-option-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/></svg></div>
+            <div><div class="notify-option-text">В день рождения</div><div class="notify-option-sub">Утром в сам день</div></div>
+          </div>
           <div class="notify-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div>
         </div>
         <div class="notify-option" data-days="3" onclick="toggleNotify(this)">
-          <div class="notify-option-left"><div class="notify-option-icon">📅</div><div><div class="notify-option-text">За 3 дня</div><div class="notify-option-sub">Чтобы успеть подготовиться</div></div></div>
+          <div class="notify-option-left">
+            <div class="notify-option-icon">3</div>
+            <div><div class="notify-option-text">За 3 дня</div><div class="notify-option-sub">Чтобы успеть подготовиться</div></div>
+          </div>
           <div class="notify-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div>
         </div>
         <div class="notify-option" data-days="7" onclick="toggleNotify(this)">
-          <div class="notify-option-left"><div class="notify-option-icon">📆</div><div><div class="notify-option-text">За неделю</div><div class="notify-option-sub">Время купить подарок</div></div></div>
+          <div class="notify-option-left">
+            <div class="notify-option-icon">7</div>
+            <div><div class="notify-option-text">За неделю</div><div class="notify-option-sub">Время купить подарок</div></div>
+          </div>
           <div class="notify-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div>
         </div>
         <div class="notify-option" data-days="14" onclick="toggleNotify(this)">
-          <div class="notify-option-left"><div class="notify-option-icon">🗓️</div><div><div class="notify-option-text">За 2 недели</div><div class="notify-option-sub">Максимум времени</div></div></div>
+          <div class="notify-option-left">
+            <div class="notify-option-icon">14</div>
+            <div><div class="notify-option-text">За 2 недели</div><div class="notify-option-sub">Максимум времени</div></div>
+          </div>
           <div class="notify-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div>
         </div>
         <div class="notify-option" data-days="30" onclick="toggleNotify(this)">
-          <div class="notify-option-left"><div class="notify-option-icon">🎯</div><div><div class="notify-option-text">За месяц</div><div class="notify-option-sub">Планировщик</div></div></div>
+          <div class="notify-option-left">
+            <div class="notify-option-icon">30</div>
+            <div><div class="notify-option-text">За месяц</div><div class="notify-option-sub">Планировщик</div></div>
+          </div>
           <div class="notify-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div>
         </div>
       </div>
@@ -512,7 +675,7 @@ body {
 <div class="screen" id="screen-detail">
   <div class="header">
     <div class="header-back" onclick="goBack()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
     </div>
     <div class="header-title">Профиль</div>
     <div class="header-action" onclick="openEdit()">Изменить</div>
@@ -532,72 +695,78 @@ body {
   </div>
   <div class="detail-cards">
     <div class="info-card">
-      <div class="info-card-label">🎁 Идеи подарков</div>
+      <div class="info-card-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+        Идеи подарков
+      </div>
       <div id="d-gift-value"></div>
     </div>
     <div class="info-card">
-      <div class="info-card-label">🔔 Уведомления</div>
+      <div class="info-card-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        Уведомления
+      </div>
       <div class="info-card-value" id="d-notify-value"></div>
     </div>
   </div>
-  <button class="detail-edit-btn" onclick="openEdit()">Редактировать →</button>
+  <button class="detail-edit-btn" onclick="openEdit()">Редактировать</button>
   <div class="footer">
     <a href="https://t.me/timolifedesign" target="_blank">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248-1.97 9.289c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.17 14.073l-2.95-.924c-.64-.203-.654-.64.136-.949l11.57-4.461c.537-.194 1.006.131.836.509z"/></svg>
       Канал создателя
     </a>
   </div>
-  <div style="height:24px"></div>
 </div>
 
 <!-- ═══ FOLDERS SCREEN ═══ -->
 <div class="screen" id="screen-folders">
   <div class="header">
     <div class="header-back" onclick="goBack()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
     </div>
     <div class="header-title">Папки</div>
+    <div></div>
   </div>
   <div class="folder-list" id="folder-list"></div>
-  <div style="padding:20px">
+  <div class="folder-new">
     <div class="field">
       <div class="field-label">Новая папка</div>
       <input type="text" id="new-folder-name" placeholder="Работа, Семья, Школа...">
     </div>
-    <div style="display:flex;gap:8px;margin-top:8px;overflow-x:auto;padding-bottom:4px" id="color-picker"></div>
-    <button class="save-btn" onclick="addFolder()" style="margin-top:12px">Создать папку</button>
+    <div class="color-picker" id="color-picker"></div>
+    <button class="save-btn" onclick="addFolder()" style="margin-top:16px">Создать папку</button>
   </div>
-  <div style="height:24px"></div>
 </div>
 
 <!-- ═══ SHARE SCREEN ═══ -->
 <div class="screen" id="screen-share">
   <div class="header">
     <div class="header-back" onclick="goBack()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
     </div>
-    <div class="header-title">Поделиться списком</div>
+    <div class="header-title">Поделиться</div>
+    <div></div>
   </div>
   <div style="padding:0 20px">
-    <div style="font-size:14px;color:var(--text-muted);margin-bottom:16px">Выбери кого хочешь добавить в ссылку</div>
-    <div id="share-people-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="share-hint">Выбери, кого добавить в ссылку. Друг получит этих людей в свой список.</div>
+    <div class="share-list" id="share-people-list"></div>
   </div>
-  <div style="padding:20px;margin-top:auto">
+  <div class="bottom-actions">
     <button class="save-btn" onclick="createShareLink()" id="share-btn">Создать ссылку</button>
   </div>
 </div>
 
 <!-- ═══ IMPORT SCREEN ═══ -->
 <div class="screen" id="screen-import">
-  <div style="padding:28px 20px 20px">
-    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Приглашение</div>
-    <div class="list-title title-serif">Список дней рождений</div>
+  <div class="import-top">
+    <div class="list-eyebrow">Приглашение</div>
+    <h1 class="list-title title-serif" style="font-size:clamp(46px,14vw,72px)">Список<br>дней рождений</h1>
   </div>
-  <div id="import-people-list" style="padding:0 20px;display:flex;flex-direction:column;gap:10px"></div>
-  <div style="padding:20px;margin-top:auto">
-    <div style="font-size:13px;color:var(--text-muted);text-align:center;margin-bottom:12px">Уведомления будут в день рождения</div>
+  <div class="import-list" id="import-people-list"></div>
+  <div class="bottom-actions">
+    <div class="bottom-note">Уведомления будут приходить в день рождения</div>
     <button class="save-btn" onclick="importList()" id="import-btn">Сохранить себе</button>
-    <button class="delete-btn" onclick="goBack()" style="margin-top:8px">Отмена</button>
+    <button class="delete-btn" onclick="goBack()">Отмена</button>
   </div>
 </div>
 
@@ -684,8 +853,16 @@ function ageNext(dateStr) {
   if (new Date(ny, p[1]-1, p[2]) <= today) ny++;
   return ny - p[0];
 }
-function dayWord(n) { return n===1?'день':n>=2&&n<=4?'дня':'дней'; }
-function urgencyEmoji(d) { return d===0?'🎂':d<=3?'🎉':d<=7?'🎈':d<=14?'⏳':'📅'; }
+function dayWord(n) { const m=n%100, k=n%10; if (m>=11&&m<=14) return 'дней'; return k===1?'день':(k>=2&&k<=4)?'дня':'дней'; }
+const ICONS = {
+  cake:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
+  arrow:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
+};
+const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function formatShort(dateStr) { const p = dateStr.split('-').map(Number); return `${p[2]} ${MONTHS[p[1]-1]}`; }
+function peopleWord(n) { const m=n%100, k=n%10; if (m>=11&&m<=14) return 'человек'; return k===1?'человек':(k>=2&&k<=4)?'человека':'человек'; }
 function notifyLabel(d) { return {1:'в день',3:'за 3 дня',7:'за неделю',14:'за 2 недели',30:'за месяц'}[d]||`за ${d} д.`; }
 function avatarBg(name) {
   const p=['#2a2a3a','#2a3a2a','#3a2a2a','#2a3a3a','#3a2a3a','#3a3a2a'];
@@ -746,6 +923,7 @@ function renderGiftDetail(gifts, container) {
     container.textContent = 'Идей пока нет — добавь!';
     return;
   }
+  container.className = '';
   container.innerHTML = '';
   gifts.forEach(g => {
     const div = document.createElement('div');
@@ -795,7 +973,7 @@ function renderFolderScreen() {
   const list = document.getElementById('folder-list');
   list.innerHTML = '';
   if (folders.length === 0) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-emoji">📁</div><div class="empty-title">Папок нет</div><div class="empty-sub">Создай первую папку ниже</div></div>';
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">${ICONS.folder}</div><div class="empty-title">Папок нет</div><div class="empty-sub">Создай первую папку ниже</div></div>`;
   } else {
     folders.forEach(f => {
       const count = people.filter(p=>p.folderId===f.id).length;
@@ -817,7 +995,8 @@ function renderFolderScreen() {
   cp.innerHTML = '';
   COLORS.forEach(c => {
     const btn = document.createElement('div');
-    btn.style.cssText = `width:30px;height:30px;border-radius:50%;background:${c};cursor:pointer;flex-shrink:0;border:2px solid ${c===selectedFolderColor?'#fff':'transparent'};transition:border 0.15s`;
+    btn.className = 'swatch' + (c===selectedFolderColor ? ' active' : '');
+    btn.style.background = c;
     btn.onclick = () => { selectedFolderColor=c; renderFolderScreen(); };
     cp.appendChild(btn);
   });
@@ -856,15 +1035,17 @@ function renderList() {
 
   document.getElementById('list-subtitle').textContent = people.length===0
     ? 'Добавь первого человека'
-    : `${people.length} ${people.length===1?'человек':'человека'} в списке`;
+    : `${people.length} ${peopleWord(people.length)} в списке`;
 
   const banner = document.getElementById('next-banner');
   if (people.length>0 && !q && currentTab==='all' && currentFolder===null) {
     const next = [...people].map(p=>({...p,days:daysUntil(p.date)})).sort((a,b)=>a.days-b.days)[0];
     banner.classList.remove('hidden');
-    document.getElementById('banner-emoji').textContent = urgencyEmoji(next.days);
+    banner.classList.toggle('is-today', next.days===0);
+    document.getElementById('banner-num').textContent = next.days===0 ? 'Сегодня' : next.days;
+    document.getElementById('banner-unit').textContent = next.days===0 ? 'день рождения' : dayWord(next.days);
     document.getElementById('banner-name').textContent = next.name;
-    document.getElementById('banner-days').textContent = next.days===0?'Сегодня!':'Через '+next.days+' '+dayWord(next.days);
+    document.getElementById('banner-days').textContent = formatShort(next.date);
     banner._nextId = next.id;
   } else { banner.classList.add('hidden'); }
 
@@ -873,9 +1054,9 @@ function renderList() {
 
   if (filtered.length===0) {
     container.innerHTML = `<div class="empty-state">
-      <div class="empty-emoji">${q?'🔍':'🎂'}</div>
+      <div class="empty-icon">${q?ICONS.search:ICONS.cake}</div>
       <div class="empty-title">${q?'Никого не нашли':'Список пуст'}</div>
-      <div class="empty-sub">${q?'Попробуй другой запрос':'Нажми + чтобы добавить\nпервого человека'}</div>
+      <div class="empty-sub">${q?'Попробуй другой запрос':'Нажми «Добавить» и внеси\nпервого человека'}</div>
     </div>`;
     return;
   }
@@ -889,7 +1070,7 @@ function renderList() {
     const badgeClass=days===0?'badge-today-color':days<=7?'badge-soon-color':'badge-normal-color';
     const folder=folders.find(f=>f.id===p.folderId);
     const div=document.createElement('div');
-    div.className='person-card';
+    div.className='person-card'+(days===0?' is-today':'');
     div.onclick=()=>openDetail(p.id);
     div.innerHTML=`
       ${folder?`<div class="person-card-folder" style="background:${folder.color}"></div>`:''}
@@ -901,17 +1082,15 @@ function renderList() {
       </div>
       <div class="person-right">
         <div class="badge-wrap">
-          <div class="badge-days ${badgeClass}">${days===0?'🎂':days}</div>
-          <div class="badge-label">${days===0?'Сегодня':dayWord(days)}</div>
+          <div class="badge-days ${badgeClass}">${days===0?ICONS.cake:days}</div>
+          <div class="badge-label">${days===0?'сегодня':dayWord(days)}</div>
         </div>
-        <div class="arrow-btn">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </div>
+        <div class="arrow-btn">${ICONS.arrow}</div>
       </div>`;
     container.appendChild(div);
   }
 
-  if (todayP.length&&currentTab==='all'&&!q&&currentFolder===null) { addLabel('🎂 Сегодня'); todayP.forEach(renderCard); }
+  if (todayP.length&&currentTab==='all'&&!q&&currentFolder===null) { addLabel('Сегодня'); todayP.forEach(renderCard); }
   if (soonP.length&&currentTab==='all'&&!q&&currentFolder===null) { addLabel('На этой неделе'); soonP.forEach(renderCard); }
   if (restP.length&&currentTab==='all'&&!q&&currentFolder===null) { if(todayP.length||soonP.length) addLabel('Все остальные'); restP.forEach(renderCard); }
   if (q||currentTab!=='all'||currentFolder!==null) filtered.forEach(renderCard);
@@ -1040,7 +1219,8 @@ function openDetail(id) {
 
   const days=daysUntil(p.date);
   const dEl=document.getElementById('d-days'),lEl=document.getElementById('d-label'),aEl=document.getElementById('d-age');
-  if(days===0){dEl.textContent='🎂';lEl.textContent='Сегодня день рождения!';lEl.style.color='#fff';}
+  dEl.classList.toggle('is-today', days===0);
+  if(days===0){dEl.textContent='Сегодня';lEl.textContent='День рождения!';lEl.style.color='#fff';}
   else{dEl.textContent=days;dEl.style.color='#fff';lEl.textContent=dayWord(days)+' до дня рождения';lEl.style.color='';}
   const age=ageNext(p.date); aEl.textContent=age?`Исполнится ${age} лет`:'';
 
@@ -1123,8 +1303,8 @@ async function checkShareParam() {
           <div class="person-date">${formatDate(p.date)}</div>
         </div>
         <div class="badge-wrap">
-          <div class="badge-days ${d===0?'badge-today-color':d<=7?'badge-soon-color':'badge-normal-color'}">${d===0?'🎂':d}</div>
-          <div class="badge-label">${d===0?'Сегодня':dayWord(d)}</div>
+          <div class="badge-days ${d===0?'badge-today-color':d<=7?'badge-soon-color':'badge-normal-color'}">${d===0?ICONS.cake:d}</div>
+          <div class="badge-label">${d===0?'сегодня':dayWord(d)}</div>
         </div>`;
       list.appendChild(div);
     });
@@ -1166,10 +1346,13 @@ async function importList() {
       tg.expand();
       tg.enableClosingConfirmation();
       tgInitData = tg.initData || '';
+      try { tg.setHeaderColor('#0A0A0A'); tg.setBackgroundColor('#0A0A0A'); if (tg.setBottomBarColor) tg.setBottomBarColor('#0A0A0A'); } catch(e) {}
     }
   } catch(e) {}
 
   // Проверяем ссылку шаринга
+  const now = new Date();
+  document.getElementById('list-eyebrow').textContent = 'Сегодня, ' + now.getDate() + ' ' + MONTHS[now.getMonth()];
   document.getElementById('list-subtitle').textContent = 'Синхронизация...';
   await loadFromServer();
   renderList();
