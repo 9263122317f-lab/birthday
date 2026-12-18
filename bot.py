@@ -53,6 +53,7 @@ STATIC_FILES = {
     "/index.html": "index.html",
     "/Migra-Medium.ttf": "Migra-Medium.ttf",
     "/kinetika-medium.ttf": "kinetika-medium.ttf",
+    "/cake.png": "cake.png",
 }
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
